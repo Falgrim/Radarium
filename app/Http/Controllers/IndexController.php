@@ -69,6 +69,7 @@ class IndexController extends Controller
         });
 
         $tariffs = PaymentTariff::where('status', PaymentTariffStatusEnum::Active)
+            ->publicForSale()
             ->orderBy('period', 'ASC')
             ->get();
 

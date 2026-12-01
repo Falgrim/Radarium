@@ -23,6 +23,7 @@ class TariffController extends Controller
     {
         $paymentTariff = PaymentTariff::where('id', $request->id)
             ->where('status', PaymentTariffStatusEnum::Active)
+            ->publicForSale()
             ->firstOrFail();
 
         if (!Auth::user()) {

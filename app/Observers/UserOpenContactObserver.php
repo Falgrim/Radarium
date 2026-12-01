@@ -14,6 +14,11 @@ class UserOpenContactObserver
      */
     public function created(UserOpenContact $userOpenContact): void
     {
+        // Тариф «Компания» — безлимитные открытия, счётчик не трогаем.
+        if ($userOpenContact->user->hasCompanyTariff()) {
+            return;
+        }
+
         $userTariff = $userOpenContact->user->getFirstActiveTariff();
 
         if ($userTariff) {

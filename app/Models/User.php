@@ -106,6 +106,27 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Активна ли подписка по служебному тарифу «Компания».
+     */
+    public function hasCompanyTariff(): bool
+    {
+        return $this->hasMany(UserTariff::class)
+            ->where('status', UserTariffStatusEnum::Active)
+            ->whereHas('paymentTariff', function ($tariffQuery) {
+                $tariffQuery->where('code', PaymentTariff::CODE_COMPANY);
+            })
+            ->exists();
+    }
+
+    /**
+     * Временно раздел «Проектирование» доступен только по тарифу «Компания».
+     */
+    public function canAccessSpecialistsCatalog(): bool
+    {
+        return $this->hasCompanyTariff();
+    }
+
+    /**
      * Дата и время окончания тест-драйва (первый вход + TRIAL_DAYS).
      * Возвращает null, если пользователь ещё ни разу не входил в систему —
      * в этом случае тест-драйв ещё не начался и не может считаться истёкшим.

@@ -26,6 +26,10 @@ class Tariff
             return false;
         }
 
+        if ($this->user->hasCompanyTariff()) {
+            return true;
+        }
+
         if ($this->checkOpenContact($postUser) OR $this->user->getLeftContacts()['count_contacts_left'] > 0) {
             return true;
         }
@@ -140,6 +144,10 @@ class Tariff
     {
         if (is_null($this->user)) {
             return false;
+        }
+
+        if ($this->user->hasCompanyTariff()) {
+            return true;
         }
 
         if ($this->user->getLeftContacts()['count_contacts_left'] > 0) {

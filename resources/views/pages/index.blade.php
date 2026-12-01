@@ -65,7 +65,7 @@
                 <h2>Отрасли</h2>
             </div>
             <div class="tricols depo">
-                <div class="tricols-item depo-info">
+                <div class="tricols-item depo-info depo-info--disabled" aria-disabled="true" title="Раздел временно недоступен">
                     <h3 class="title">Проектировщики РФ</h3>
                     <p>Специалисты и&nbsp;подрядчики в&nbsp;области проектирования</p>
                     <div class="varcols var50">
@@ -76,6 +76,7 @@
                             <p class="specinfo"><span>{{ $contactTodaySum }}</span>Новых объявлений добавлено за сутки</p>
                         </div>
                     </div>
+                    <span class="depo-info-veil" aria-hidden="true"></span>
                 </div>
                 <a href="{{ route('catalog.builders') }}" class="tricols-item depo-info" style="text-decoration: none; color: inherit;">
                     <h3 class="title">Строители РФ</h3>

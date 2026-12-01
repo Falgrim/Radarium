@@ -1,5 +1,6 @@
 @php
     $contactsLimit = Auth::check() ? Auth::user()->getLeftContacts() : [];
+    $canAccessSpecialists = Auth::check() && Auth::user()->canAccessSpecialistsCatalog();
 @endphp
 
 <header>
@@ -16,7 +17,13 @@
                 </button>
                 <div class="collapse navbar-collapse" id="navcol-3">
                     <ul class="navbar-nav mx-auto">
-                        <li class="nav-item"><a class="nav-link" href="{{ route('catalog.specialists') }}">Проектирование</a></li>
+                        <li class="nav-item">
+                            @if ($canAccessSpecialists)
+                                <a class="nav-link" href="{{ route('catalog.specialists') }}">Проектирование</a>
+                            @else
+                                <a class="nav-link" href="#" role="button" data-bs-toggle="modal" data-bs-target="#rd-specialists-locked" onclick="event.preventDefault()">Проектирование</a>
+                            @endif
+                        </li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('catalog.builders') }}">Строительство</a></li>
                     </ul>
                     <button class="btn btn-profile" type="button" data-bs-toggle="modal" data-bs-target="#rd-registr">

@@ -51,7 +51,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 @if(Auth::check())
                     <div class="collapse navbar-collapse" id="navcol-3">
                         <ul class="navbar-nav mx-auto">
-                            <li class="nav-item"><a class="nav-link" href="{{ route('catalog.specialists') }}">Перейти к поиску</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ route('catalog.builders') }}">Перейти к поиску</a></li>
                         </ul>
                     </div>
                     <div class="client-id" style="display: block;">
@@ -92,7 +92,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 @if(Auth::check())
                 <div class="collapse navbar-collapse">
                     <ul class="navbar-nav mx-auto">
-                        <li class="nav-item"><a class="nav-link" href="{{ route('catalog.specialists') }}">Перейти к поиску</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('catalog.builders') }}">Перейти к поиску</a></li>
                     </ul>
                 </div>
                 @else

@@ -16,7 +16,11 @@ class PaymentTariff extends Model
     use SoftDeletes;
     use ModelTableName;
 
+    /** Код служебного тарифа «Компания» (полный безлимитный доступ). */
+    public const CODE_COMPANY = 'company';
+
     protected $fillable = [
+        'code',
         'api_data_type',
         'title',
         'description',
@@ -29,6 +33,21 @@ class PaymentTariff extends Model
         'created_at',
         'updated_at',
     ];
+
+    public function isCompanyPlan(): bool
+    {
+        return $this->code === self::CODE_COMPANY;
+    }
+
+    /**
+     * Тарифы для публичной витрины (без служебного «Компания»).
+     */
+    public function scopePublicForSale($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('code')->orWhere('code', '!=', self::CODE_COMPANY);
+        });
+    }
 
     protected $dates = [
         'created_at',

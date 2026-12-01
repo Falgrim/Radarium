@@ -2,6 +2,7 @@
     $isBuilders = request()->routeIs('catalog.builders');
     $isSpecialists = request()->routeIs('catalog.specialists');
     $clearUrl = $isBuilders ? route('catalog.builders') : route('catalog.specialists');
+    $canAccessSpecialists = Auth::check() && Auth::user()->canAccessSpecialistsCatalog();
 @endphp
 
 <div class="row-flex catalog-search-tabs-row">
@@ -9,9 +10,16 @@
         <a href="{{ route('catalog.builders') }}"
            class="catalog-search-tab {{ $isBuilders ? 'is-active is-active-tab-builders' : '' }}"
            @if ($isBuilders) aria-current="page" @endif>Строительство</a>
-        <a href="{{ route('catalog.specialists') }}"
-           class="catalog-search-tab {{ $isSpecialists ? 'is-active is-active-tab-specialists' : '' }}"
-           @if ($isSpecialists) aria-current="page" @endif>Проектирование</a>
+        @if ($canAccessSpecialists)
+            <a href="{{ route('catalog.specialists') }}"
+               class="catalog-search-tab {{ $isSpecialists ? 'is-active is-active-tab-specialists' : '' }}"
+               @if ($isSpecialists) aria-current="page" @endif>Проектирование</a>
+        @else
+            <button type="button"
+                    class="catalog-search-tab {{ $isSpecialists ? 'is-active is-active-tab-specialists' : '' }}"
+                    data-bs-toggle="modal"
+                    data-bs-target="#rd-specialists-locked">Проектирование</button>
+        @endif
     </div>
     <button class="btn btn-link btn-trans btn-trash catalog-search-clear" type="button"
             onclick="window.location.href='{{ $clearUrl }}'">

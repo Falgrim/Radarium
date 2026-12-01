@@ -679,6 +679,23 @@ footer .btn-profile:hover, footer .btn-profile:focus {
   top: 12px;
 }
 
+.tricols.depo .tricols-item.depo-info--disabled {
+  pointer-events: none;
+  cursor: default;
+  user-select: none;
+  opacity: 0.55;
+  filter: grayscale(0.35);
+  box-shadow: none;
+}
+
+.tricols.depo .tricols-item.depo-info--disabled .depo-info-veil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.45);
+  z-index: 2;
+}
+
 .tricols-item.icon2line {
   align-items: flex-start;
   gap: 8px;
@@ -1625,7 +1642,8 @@ a:has(.social) {
   padding: 0;
 }
 
-.catalog-search-panel a.catalog-search-tab {
+.catalog-search-panel a.catalog-search-tab,
+.catalog-search-panel button.catalog-search-tab {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -1647,7 +1665,8 @@ a:has(.social) {
 }
 
 /* Неактивный: светлый «лист», контраст с синим блоком */
-.catalog-search-panel a.catalog-search-tab:not(.is-active) {
+.catalog-search-panel a.catalog-search-tab:not(.is-active),
+.catalog-search-panel button.catalog-search-tab:not(.is-active) {
   color: var(--color-blue) !important;
   background-color: var(--color-light) !important;
   background-image: none !important;
@@ -1655,26 +1674,39 @@ a:has(.social) {
 }
 
 /* Активный таб: общее; цвет заливки — по разделу */
-.catalog-search-panel a.catalog-search-tab.is-active {
+.catalog-search-panel a.catalog-search-tab.is-active,
+.catalog-search-panel button.catalog-search-tab.is-active {
   color: var(--color-light) !important;
   background-image: none !important;
   box-shadow: none;
 }
 
-.catalog-search-panel a.catalog-search-tab.is-active.is-active-tab-builders {
+.catalog-search-panel a.catalog-search-tab.is-active.is-active-tab-builders,
+.catalog-search-panel button.catalog-search-tab.is-active.is-active-tab-builders {
   background-color: var(--catalog-search-tab-active-bg) !important;
 }
 
-.catalog-search-panel a.catalog-search-tab.is-active.is-active-tab-specialists {
+.catalog-search-panel a.catalog-search-tab.is-active.is-active-tab-specialists,
+.catalog-search-panel button.catalog-search-tab.is-active.is-active-tab-specialists {
   background-color: var(--catalog-search-tab-active-specialists-bg) !important;
 }
 
+.catalog-search-panel button.catalog-search-tab {
+  border: 0;
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+}
+
 .catalog-search-panel a.catalog-search-tab:focus,
-.catalog-search-panel a.catalog-search-tab:focus:not(:focus-visible) {
+.catalog-search-panel a.catalog-search-tab:focus:not(:focus-visible),
+.catalog-search-panel button.catalog-search-tab:focus,
+.catalog-search-panel button.catalog-search-tab:focus:not(:focus-visible) {
   outline: none;
 }
 
-.catalog-search-panel a.catalog-search-tab:focus-visible {
+.catalog-search-panel a.catalog-search-tab:focus-visible,
+.catalog-search-panel button.catalog-search-tab:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }

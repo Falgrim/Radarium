@@ -398,10 +398,39 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade modal-registr modal-centered" role="dialog" tabindex="-1" id="rd-specialists-locked">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header head-empty"><button class="btn btn-primary btn-close" type="button" aria-label="Close" data-bs-dismiss="modal"><img class="img-fluid" width="24" height="24" src="{{ asset('v2/img/icon-close-dark.svg') }}"></button></div>
+            <div class="modal-body">
+                <div class="registration-form">
+                    <h4 class="tarif-name">Раздел «Проектирование»</h4>
+                    <div>
+                        <p>
+                            Для получения доступа к разделу проектирование обратитесь в компанию Бимпро
+                            <a href="https://www.bimpro.ru" target="_blank" rel="noopener noreferrer">www.bimpro.ru</a>
+                        </p>
+                    </div>
+                    <div class="box-btn-line">
+                        <button class="btn btn-normal btn-color" type="button" data-bs-dismiss="modal">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @if (session('show_trial_expired_modal'))
     <script>
         $(document).ready(function () {
             rdModalShow('rd-trial-expired');
+        });
+    </script>
+@endif
+@if (session('show_specialists_locked_modal'))
+    <script>
+        $(document).ready(function () {
+            rdModalShow('rd-specialists-locked');
         });
     </script>
 @endif
