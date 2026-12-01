@@ -187,6 +187,40 @@ TXT],
             'landscape_designer' => ['Предлагаю услуги ландшафтного дизайна участков и проекты благоустройства'],
             'lumion_viz' => ['Делаю 3D визуализацию в Lumion и Twinmotion, портфолио по запросу'],
             'interior_designer_role' => ['Я дизайнер интерьера, разрабатываю дизайн-проекты квартир и домов'],
+            'site_for_repair_masters' => ['Сделаю вам сайт бесплатно. Делаю сайты для мастеров по ремонту квартир с гарантией результата.'],
+            'visualizer_mentions_repair' => ['Хотите увидеть, как будет выглядеть ваш ремонт до начала работ? Я Полина, дизайнер-визуализатор. Создаю концептуальный дизайн проект.'],
+            'drawings_km_kmd' => ['Предлагаю услуги по разработке чертежей КМ, КМД, КЖ, АР и КР. А также их расчетов в Lira Sapr, PKPM и YJK.'],
+            'plans_collages' => ['есть свободные окошки на рабочую документацию, планировки, коллажи на ближайшие 3 недели'],
+        ];
+    }
+
+    #[DataProvider('outOfBuilderScopeSamples')]
+    public function test_out_of_builder_scope_detected(string $text): void
+    {
+        $reasons = $this->signals->reasons($text);
+
+        $this->assertContains(
+            CatalogPublicationBuilderNonServiceSignals::REASON_OUT_OF_BUILDER_SCOPE,
+            $reasons,
+            'Должно быть вне каталога builders: '.mb_substr($text, 0, 80)
+        );
+        $this->assertContains(
+            CatalogPublicationBuilderNonServiceSignals::REASON_OUT_OF_BUILDER_SCOPE,
+            CatalogPublicationBuilderNonServiceSignals::pipelineHardBlockReasonCodes()
+        );
+        $this->assertFalse(
+            $this->signals->shouldRedirectToSpecialist($text),
+            'Мебель/оффтоп не уходит в проектировщики'
+        );
+    }
+
+    public static function outOfBuilderScopeSamples(): array
+    {
+        return [
+            'furniture_custom' => ['Занимаемся мебелью на заказ, делаем кухни, шкафы, детские и тд. Соседям скидки.'],
+            'furniture_assembly_help' => ['Подсобить со сборкой мебели. 5200₽, обед и доставка мои.'],
+            'furniture_assemble_price' => ['Собрать мебель 5.000р на руки'],
+            'furniture_home_help' => ['Помочь собрать мебель дома, несколько часов работы, на карту или наличными 5 700'],
         ];
     }
 
@@ -207,6 +241,9 @@ TXT],
             'building_survey' => ['Предлагаю услуги: Обследование зданий и сооружений Строительная экспертиза'],
             'metal_fabrication' => ['Изготовление металлоконструкций и изделий Сотрудничаем с подрядчиками'],
             'malyar_with_design_word' => ['Малярно отделочный мастер. От простой косметики до дизайн проекта'],
+            'turnkey_finishing' => ['Делаем ремонт под ключ с гарантией по договору. Цена от 30 тыс за кв.м.'],
+            'tile_offer' => ['Делаю плитку беру объём есть бригада'],
+            'internal_works' => ['Возьмём объект в работу Москва под ключ. Все внутренние работы.'],
         ];
     }
 

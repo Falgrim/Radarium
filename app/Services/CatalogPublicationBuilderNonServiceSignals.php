@@ -31,6 +31,9 @@ final class CatalogPublicationBuilderNonServiceSignals
     /** Проектирование, визуализация, веб-дизайн, чертёж Revit/BIM — не полевые строительные работы. */
     public const REASON_NON_FIELD_CONSTRUCTION = 'post_text_non_field_construction_service';
 
+    /** Сборка мебели и прочий оффтоп вне каталога builders (не переносим в проектировщики). */
+    public const REASON_OUT_OF_BUILDER_SCOPE = 'post_text_out_of_builder_scope';
+
     /**
      * Причины, при которых пайплайн обрывается до создания Builder (как при найме).
      *
@@ -42,6 +45,7 @@ final class CatalogPublicationBuilderNonServiceSignals
             self::REASON_HIRING,
             self::REASON_SPAM_OR_LOW_LEXICAL_SIGNAL,
             self::REASON_NON_FIELD_CONSTRUCTION,
+            self::REASON_OUT_OF_BUILDER_SCOPE,
         ];
     }
 
@@ -65,6 +69,10 @@ final class CatalogPublicationBuilderNonServiceSignals
 
         if ($this->matchesSpamOrLowLexicalSignal($postText)) {
             return [self::REASON_SPAM_OR_LOW_LEXICAL_SIGNAL];
+        }
+
+        if ($this->matchesFurnitureAssemblyOutOfScope($text)) {
+            return [self::REASON_OUT_OF_BUILDER_SCOPE];
         }
 
         if ($this->matchesNonFieldConstructionService($postText, $text)) {
@@ -119,10 +127,15 @@ final class CatalogPublicationBuilderNonServiceSignals
 
     /**
      * Услуги проектировщиков, визуализаторов, веб/UI-дизайнеров — не полевые бригады.
-     * Консервативно: сначала отсекаем строителей/мастеров/сметчиков/ПТО, затем ищем явные роли проектирования.
+     * Явный офис/веб/чертёж режем до «полевого» short-circuit: иначе «сайт для мастеров по ремонту»
+     * и «дизайн, как будет выглядеть ремонт» утекают на витрину.
      */
     private function matchesNonFieldConstructionService(string $original, string $lower): bool
     {
+        if ($this->matchesExplicitOfficeOrDigitalService($lower)) {
+            return true;
+        }
+
         if ($this->looksLikeFieldConstructionPerformer($lower)) {
             return false;
         }
@@ -144,6 +157,84 @@ final class CatalogPublicationBuilderNonServiceSignals
         }
 
         return false;
+    }
+
+    /**
+     * Сайт / визуал / чертёж / планировки — вне builders даже при слове «ремонт» в тексте.
+     */
+    private function matchesExplicitOfficeOrDigitalService(string $lower): bool
+    {
+        $patterns = [
+            '/\b(?:создам|разработаю|сверстаю|сделаю)\b.{0,48}\b(?:сайт|лендинг|интернет[-\s]магазин)\b/u',
+            '/\bделаю\s+сайты\b/u',
+            '/\bсайт\s+для\s+мастер/u',
+            '/\b(?:ux\s*\/\s*ui|ui\s*\/\s*ux|uxui)\b/u',
+            '/\b(?:веб|web)[-\s]?дизайн/u',
+            '/\bдизайнер[-\s]?визуализатор\b/u',
+            '/\b(?:я|мы)\s+.{0,24}#?визуализатор\b/u',
+            '/\b#визуализатор\b/u',
+            '/\bконцептуальн\w*\s+дизайн\b/u',
+            '/\b(?:3d|3\s*d)\s*[-\s]?визуализ/u',
+            '/\b(?:разработк\w*|выполнен\w*|услуг\w*)\s+чертеж/u',
+            '/\bчертеж\w*.{0,64}\b(?:кмд?|кж|ар|кр)\b/u',
+            '/\b(?:км|кмд|кж|ар|кр)\b.{0,64}\bчертеж/u',
+            '/#чертежник\b/u',
+            '/\bчертежник\b/u',
+            '/\b(?:lira\s*sapr|pkpm|yjk)\b/u',
+            '/\bпланировк\w*.{0,48}коллаж/u',
+            '/\bколлаж\w*.{0,48}планировк/u',
+            '/\bрабоч\w*\s+документаци\w*.{0,64}(?:планировк|коллаж|дизайн[-\s]?проект)\b/u',
+            '/\bнаписан\w*\s+план/u',
+        ];
+
+        foreach ($patterns as $re) {
+            if (preg_match($re, $lower) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Сборка/заказ мебели без строй-отделки — не витрина builders.
+     */
+    private function matchesFurnitureAssemblyOutOfScope(string $lower): bool
+    {
+        if ($this->mentionsCoreConstructionTrade($lower)) {
+            return false;
+        }
+
+        $patterns = [
+            '/\bсборк\w*\s+мебел/u',
+            '/\bсобрать\s+мебель\b/u',
+            '/\bподсобить\s+со\s+сборкой\s+мебел/u',
+            '/\bмебель\s+на\s+заказ\b/u',
+            '/\bзанима(?:ю|ем)ся\s+мебел/u',
+            '/\bдела(?:ю|ем)\s+(?:кухн\w*|шкаф\w*).{0,32}(?:на\s+заказ|заказн)/u',
+            '/\b(?:кухн\w*|шкаф\w*)\s+на\s+заказ\b/u',
+        ];
+
+        foreach ($patterns as $re) {
+            if (preg_match($re, $lower) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Целевые полевые работы витрины: ремонт / монтаж / отделка и смежные trades.
+     */
+    private function mentionsCoreConstructionTrade(string $lower): bool
+    {
+        return preg_match(
+            '/\b(?:ремонт|отделк|отделочн|штукатур|плитк|плиточн|маляр|кровл|фасад|электр|сантех|'.
+            'бетон|кладк|сварк|гипс(?:окартон)?|монолит|фундамент|демонтаж|стяжк|'.
+            'бан[яиь]|саун|сруб|ангар|озеленен|геодез|бульдозер|погрузчик)\b/u',
+            $lower
+        ) === 1;
     }
 
     /**
@@ -257,8 +348,9 @@ final class CatalogPublicationBuilderNonServiceSignals
             return false;
         }
 
-        if (preg_match('/\b#(?:чертежник|revit|ревит|bim|дизайн)\b/u', $lower) === 1
-            && preg_match('/\b(?:#услуга|#помогу|предлага(?:ю|ем)|предоставля(?:ю|ем)|разрабатыва(?:ю|ем))\b/u', $lower) === 1) {
+        // #\w — без \b перед «#»: граница слова между пробелом и # не ставится.
+        if (preg_match('/#(?:чертежник|revit|ревит|bim|дизайн)\b/u', $lower) === 1
+            && preg_match('/(?:#услуга|#помогу)\b|\b(?:предлага(?:ю|ем)|предоставля(?:ю|ем)|разрабатыва(?:ю|ем))\b/u', $lower) === 1) {
             return true;
         }
 
@@ -267,7 +359,7 @@ final class CatalogPublicationBuilderNonServiceSignals
             return true;
         }
 
-        if (preg_match_all('/\b(?:revit|ревит|bim|autocad|архикад|#чертежник|чертежник)\b/u', $lower) >= 2) {
+        if (preg_match_all('/(?:#чертежник\b)|\b(?:revit|ревит|bim|autocad|архикад|чертежник)\b/u', $lower) >= 2) {
             return true;
         }
 
