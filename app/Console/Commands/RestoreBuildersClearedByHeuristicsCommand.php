@@ -59,9 +59,7 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
             ->whereNull('deleted_at')
             ->where('status', ApiPostAiStatusEnum::InModeration)
             ->where('api_channel_post_id', '>', 0)
-            ->whereHas('post', static function ($q): void {
-                $q->where('ai_parse_status', ApiChannelPostStatusEnum::Complete);
-            })
+            // Без фильтра по parse_status: неудавшийся redirect переводит пост в InQueue/Error/DontMatch.
             ->with(['post:id,post,ai_parse_status'])
             ->orderBy('id');
 
@@ -165,10 +163,11 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
 
         ++$this->candidates;
         $this->line(sprintf(
-            'RESTORE[%s] builder_id=%d post_id=%d preview=%s',
+            'RESTORE[%s] builder_id=%d post_id=%d parse=%s preview=%s',
             $tag,
             (int) $builder->id,
             (int) $builder->api_channel_post_id,
+            $builder->post?->ai_parse_status?->name ?? '-',
             $preview
         ));
 
@@ -184,6 +183,12 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
                     ->where('created_at', '>=', $since)
                     ->delete();
             }
+        }
+
+        // Витрина требует Complete; неудавшийся redirect мог оставить пост в InQueue/Error/DontMatch.
+        if ($builder->post !== null && $builder->post->ai_parse_status !== ApiChannelPostStatusEnum::Complete) {
+            $builder->post->ai_parse_status = ApiChannelPostStatusEnum::Complete;
+            $builder->post->save();
         }
 
         $builder->status = ApiPostAiStatusEnum::Active;

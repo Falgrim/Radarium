@@ -230,6 +230,12 @@ final class CatalogPublicationBuilderNonServiceSignals
             return true;
         }
 
+        // «#Revit#Монолит любой сложности» — BIM-проектировщик, слово «монолит» тут про конструкции в модели.
+        if (preg_match('/#\s*(?:revit|ревит|bim|archicad|архикад|autocad)/u', $lower) === 1
+            && ! $this->mentionsFieldProduction($lower)) {
+            return true;
+        }
+
         if ($this->looksLikeFieldConstructionPerformer($lower)) {
             return false;
         }
@@ -652,7 +658,6 @@ final class CatalogPublicationBuilderNonServiceSignals
         $explicit = [
             '/\bhr\b/u',
             '/эйч\s*-?\s*ар\b/u',
-            '/подбор\w{0,4}\s+(?:персонал|сотрудник)/u',
             '/кадров\w{0,6}\s+голод/u',
             '/кадров\w{0,3}\s+агентств/u',
             '/закро[юемт]\w{0,4}.{0,48}ваканси/u',
@@ -664,6 +669,12 @@ final class CatalogPublicationBuilderNonServiceSignals
         ];
 
         if ($this->firstMatch($explicit, $lower, 'recruitment')) {
+            return true;
+        }
+
+        // «Подбор персонала» в рекламе подрядчика («свои монтажники, подбор персонала на объект») — не HR-агентство.
+        if (! ($this->mentionsFieldExecution($lower) && $this->hasPerformerOfferMarkers($lower))
+            && $this->firstMatch(['/подбор\w{0,4}\s+(?:персонал|сотрудник)/u'], $lower, 'recruitment')) {
             return true;
         }
 
