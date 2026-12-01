@@ -6,6 +6,10 @@
 
 ## 2026-12-01
 
+### Профиль builders: union специализаций на витрине
+- Режим по умолчанию `AUTHOR_SPECIALITY_SELECTION_MODE=union`: на автора вешаются **все** спец. из evidence Active+Complete постов (до `AUTHOR_SPECIALITY_MAX`), без secondary-порогов share/support.
+- Старый отбор: `AUTHOR_SPECIALITY_SELECTION_MODE=thresholds`. После деплоя — `config:clear` и `app:builders:rematch_specialities` (или rebuild).
+
 ### Словарь builders: морфокорни ключей
 - В `key_words` добавлены корни/словоформы под склонения из витрины (`плиточн`, `маляр`, `сварочн`, `вентиляц`, `слаботочн`, `монолитчик`, `натяжн`, `кровл`, …).
 - `/` в тексте нормализуется в пробел (`вентиляции/кондиционирования`).

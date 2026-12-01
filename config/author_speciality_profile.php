@@ -18,8 +18,14 @@ return [
     /** Версия матчера; при смене словаря/логики — увеличить и пересчитать evidence. */
     'matcher_version' => (string) env('AUTHOR_SPECIALITY_MATCHER_VERSION', 'v4'),
 
-    /** Мягкий потолок; отбор всё равно по порогам. 3 больше не жёсткий лимит витрины. */
+    /** Мягкий потолок числа специализаций на авторе. */
     'max_specialities' => (int) env('AUTHOR_SPECIALITY_MAX', 100),
+
+    /**
+     * union — все спец. из evidence постов автора (витрина).
+     * thresholds — прежний отбор топ-1 + вторичные по share/support.
+     */
+    'selection_mode' => (string) env('AUTHOR_SPECIALITY_SELECTION_MODE', 'union'),
 
     /** Полупериод экспоненциального спада веса поста (месяцы). */
     'recency_half_life_months' => (float) env('AUTHOR_SPECIALITY_RECENCY_HALF_LIFE_MONTHS', 12),
@@ -28,7 +34,7 @@ return [
     /** Минимальный combined на посте, чтобы считать support. */
     'support_combined_min' => 0.3,
 
-    /** Минимальный суммарный score для основной специализации. */
+    /** Минимальный суммарный score для основной специализации (режим thresholds). */
     'primary_score_min' => 0.20,
 
     /**

@@ -19,6 +19,44 @@ final class AuthorSpecialitySelection
             return [];
         }
 
+        $mode = (string) config('author_speciality_profile.selection_mode', 'union');
+        if ($mode === 'union') {
+            return self::selectUnion($agg, $max);
+        }
+
+        return self::selectWithThresholds($agg, $max, $postCount, $thresholds);
+    }
+
+    /**
+     * Все специализации из evidence (agg), по убыванию score, до max.
+     *
+     * @param  array<int, array{score: float, share: float, support: int}>  $agg
+     * @return list<int>
+     */
+    private static function selectUnion(array $agg, int $max): array
+    {
+        $selected = [];
+        foreach ($agg as $id => $row) {
+            if ((float) ($row['score'] ?? 0) <= 0) {
+                continue;
+            }
+            $selected[] = (int) $id;
+            if (count($selected) >= $max) {
+                break;
+            }
+        }
+
+        return $selected;
+    }
+
+    /**
+     * Прежний отбор: топ-1 + вторичные по share / vs_top / support.
+     *
+     * @param  array<int, array{score: float, share: float, support: int}>  $agg
+     * @return list<int>
+     */
+    private static function selectWithThresholds(array $agg, int $max, int $postCount, ?array $thresholds): array
+    {
         $primaryMin = (float) ($thresholds['primary_score_min'] ?? config('author_speciality_profile.primary_score_min', 0.20));
         $primaryFloor = (float) ($thresholds['primary_score_floor'] ?? config('author_speciality_profile.primary_score_floor', 0.15));
         $shareMin = (float) ($thresholds['secondary_share_min'] ?? config('author_speciality_profile.secondary_share_min', 0.20));
@@ -32,7 +70,6 @@ final class AuthorSpecialitySelection
 
         if ($topScore < $primaryMin) {
             $fewOk = $postCount <= 2 && $topScore >= $fewCombined * 0.35;
-            // support часто 0 при combined поста < support_combined_min — floor смотрит только на score.
             $floorOk = $topScore >= $primaryFloor;
             if (! $fewOk && ! $floorOk) {
                 return [];
