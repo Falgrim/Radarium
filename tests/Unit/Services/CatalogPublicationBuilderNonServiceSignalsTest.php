@@ -244,7 +244,26 @@ TXT],
             'turnkey_finishing' => ['Делаем ремонт под ключ с гарантией по договору. Цена от 30 тыс за кв.м.'],
             'tile_offer' => ['Делаю плитку беру объём есть бригада'],
             'internal_works' => ['Возьмём объект в работу Москва под ключ. Все внутренние работы.'],
+            'metal_processing' => ['ООО ССТ выполнит металлообработку и изготовления металлоконструкций. Москва, от 800 руб/м2'],
+            'roofing_priced' => ['Кровельные работы под ключ. 1200 руб/м2, выезд по МО, объём от 50 м2'],
+            'monolith_offer' => ['Бригада монолитчиков. Монолитные работы, опалубка, арматура. Ищем объекты'],
+            'waterproofing' => ['Гидроизоляция фундамента и кровли. Работаем по договору, гарантия'],
         ];
+    }
+
+    public function test_priced_field_offers_not_flagged_as_gig_bundle(): void
+    {
+        $text = 'Кровельные работы. 1200 руб/м2, Москва, объём 80 м2, выезд завтра';
+        $reasons = $this->signals->reasons($text);
+
+        $this->assertNotContains(
+            CatalogPublicationBuilderNonServiceSignals::REASON_GIG_SPECIFICATION_BUNDLE,
+            $reasons
+        );
+        $this->assertSame([], array_intersect(
+            $reasons,
+            CatalogPublicationBuilderNonServiceSignals::pipelineHardBlockReasonCodes()
+        ));
     }
 
     public static function spamOrLowLexicalSamples(): array

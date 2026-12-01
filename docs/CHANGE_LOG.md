@@ -10,6 +10,11 @@
 - Режим по умолчанию `AUTHOR_SPECIALITY_SELECTION_MODE=union`: на автора вешаются **все** спец. из evidence Active+Complete постов (до `AUTHOR_SPECIALITY_MAX`), без secondary-порогов share/support.
 - Старый отбор: `AUTHOR_SPECIALITY_SELECTION_MODE=thresholds`. После деплоя — `config:clear` и `app:builders:rematch_specialities` (или rebuild).
 
+### Витрина builders: возврат полевых после disable
+- `disable-active-builders-hiring-text` снимает только hard-block (найм/спам/оффтоп/non-field), не gig/compact на полевых.
+- Полевые маркеры: монолит, гидроизол, кровля/кровельн, металлообработка.
+- Возврат: `app:catalog:restore-builders-cleared-by-heuristics --dry-run` / `--apply`.
+
 ### Витрина builders: оффтоп вне каталога + матч ремонт/монтаж
 - Сборка мебели — hard-block (`out_of_builder_scope`); сайты/визуал/чертежи — non-field (даже при слове «ремонт» в тексте). Остальной стройкаталог на витрине без сужения.
 - В словарь: сильные корни `ремонт`/`ремонтн`, `монтаж`/`монтажн` — чтобы офферы с ремонтом/монтажом/отделкой получали спец.

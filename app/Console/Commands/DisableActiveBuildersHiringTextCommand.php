@@ -44,7 +44,12 @@ class DisableActiveBuildersHiringTextCommand extends Command
             }
 
             $reasons = $signals->reasons($text);
-            if ($reasons === []) {
+            // С витрины снимаем только hard-block (найм/спам/оффтоп/non-field), не gig/compact-ложные на полевых.
+            $hard = array_values(array_intersect(
+                $reasons,
+                CatalogPublicationBuilderNonServiceSignals::pipelineHardBlockReasonCodes()
+            ));
+            if ($hard === []) {
                 continue;
             }
 
@@ -54,7 +59,7 @@ class DisableActiveBuildersHiringTextCommand extends Command
                 'builder_id=%d api_channel_post_id=%d reasons=%s preview=%s',
                 (int) $builder->id,
                 (int) $builder->api_channel_post_id,
-                implode(', ', $reasons),
+                implode(', ', $hard),
                 $preview
             ));
 
@@ -62,7 +67,7 @@ class DisableActiveBuildersHiringTextCommand extends Command
                 continue;
             }
 
-            if (in_array(CatalogPublicationBuilderNonServiceSignals::REASON_NON_FIELD_CONSTRUCTION, $reasons, true)) {
+            if (in_array(CatalogPublicationBuilderNonServiceSignals::REASON_NON_FIELD_CONSTRUCTION, $hard, true)) {
                 if ($post !== null) {
                     $redirectResult = $redirect->redirectPost($post, 'disable_hiring_text_command');
                     if ($redirectResult['redirected']) {
