@@ -1947,12 +1947,16 @@ a:has(.social) {
 }
 
 .tbl-builders .def-cell-04 {
-  width: 260px;
-  max-width: 260px;
+  width: 280px;
+  max-width: 280px;
 }
 
-.tbl-builders .def-cell-04 p.ellipse {
-  max-width: 220px;
+.tbl-builders .def-cell-04 p {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: unset;
+  max-width: none;
+  word-break: break-word;
 }
 
 .tbl-builders .def-cell-05 {

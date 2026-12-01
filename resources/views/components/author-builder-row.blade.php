@@ -36,7 +36,7 @@
     <td class="def-cell-04">
         @if(count($builderSpecialties))
             @foreach($builderSpecialties as $spec)
-                <p class="ellipse" title="{{ $spec['name'] }}">{!! $spec['name'] !!}</p>
+                <p>{{ $spec['name'] }}</p>
             @endforeach
         @endif
     </td>
