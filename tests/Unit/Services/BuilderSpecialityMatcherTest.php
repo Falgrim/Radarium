@@ -283,6 +283,8 @@ final class BuilderSpecialityMatcherTest extends TestCase
     public static function inflectedOfferPostsProvider(): array
     {
         return [
+            ['Подрядная организация, берём объекты в Москве', 'grp_construction'],
+            ['Работаем по подряду, выезжаем на объекты', 'grp_construction'],
             ['Выполняю все виды отделочных работ, косметический ремонт квартиры', 'sp_finishing_gen'],
             ['Выполню плиточные работы, любой формат', 'sp_tile'],
             ['Предлагаю свои услуги плиточника', 'sp_tile'],
