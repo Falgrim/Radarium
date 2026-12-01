@@ -334,14 +334,36 @@ TXT],
                 "КАМЕНЩИКИ\nГазоблок 75мм-150м 2-700₽\nОблицовочный кирпич-15 м2-2600₽\nЛен.Обл\nРасчет сразу день в день за проделанный кусок работы",
             ],
             'need in middle of text' => ['Здравствуйте. Квартира в Мурино, пол 20 кв.м. Завтра нужно залить стяжку, оплата на месте'],
-            'handyman for hour' => ['🔧 Муж на час в Краснодаре Приезжаю сегодня. Решаю за 1 визит. Без нервов и переплат'],
+            'handyman customer' => ['Муж на час нужен завтра, Мурино, 3 часа, оплата 700 р/час'],
             'partial repair for ip' => ['Частичный ремонт коммерческого помещения Для ИП/самозанятых!!!! По полу 60м2 Территориально Москва'],
-            'siding rate no performer' => ['Казань 1)Монтаж сайдинга(метал) на клепки 400₽ за м2, без подсистемы. Монтаж ламелей - 150'],
             'demolition citizens only' => ['Демонтаж штукатурки и паркета в Туле. 400 р за м2. Только граждане РФ, славяне. Проживание'],
             'windows installers earn' => ['Монтажникам пвх окон — отличный заработок! . Объект находится - Москва, Бирюлево Опыт обязателен'],
             'mason needed' => ['Здравствуйте. Требуется каменьщик на возведение облицовочной кладки в КП солнечный берег.'],
-            'gkl rate volume' => ['Зашивка в 2 слоя ГКЛВ стен и потолков в новостройке. Общий объём 3.000 м2; МОП – 190р/м2'],
         ];
+    }
+
+    #[DataProvider('selfOfferPerformerAdSamples')]
+    public function test_performer_ads_with_self_offer_are_not_blocked(string $text): void
+    {
+        $this->assertSame([], $this->signals->reasons($text), mb_substr($text, 0, 80));
+        $this->assertTrue($this->signals->looksLikeSelfOffer($text));
+    }
+
+    public static function selfOfferPerformerAdSamples(): array
+    {
+        return [
+            'handyman performer' => ['🔧 Муж на час в Краснодаре Приезжаю сегодня. Решаю за 1 визит. Без нервов и переплат'],
+            'measure works performer' => ['‼️ Выполнение обмерных работ. Качественно. Быстро! Москва и Московская область. Гарантия, звоните'],
+        ];
+    }
+
+    public function test_price_list_without_need_words_is_not_red_flag(): void
+    {
+        $text = 'Казань. Монтаж сайдинга металл 400₽ за м2, монтаж ламелей 150. Пишите в лс';
+        $this->assertNotContains(
+            CatalogPublicationBuilderNonServiceSignals::REASON_HIRING,
+            $this->signals->reasons($text)
+        );
     }
 
     #[DataProvider('customerOrderAnyReasonSamples')]

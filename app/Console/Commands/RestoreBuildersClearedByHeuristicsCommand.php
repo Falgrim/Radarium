@@ -12,15 +12,17 @@ use Illuminate\Console\Command;
 
 /**
  * Возврат на витрину: InModeration + Complete, только если эвристики чистые И автор сам предлагает услугу.
- * Найм/заказ («нужно», «есть объём», прайс за м² без самопрезентации) не возвращается никогда.
+ * Найм/заказ («нужно», «есть объём», «муж на час» без самопрезентации) не возвращается.
  */
 class RestoreBuildersClearedByHeuristicsCommand extends Command
 {
     protected $signature = 'app:catalog:restore-builders-cleared-by-heuristics
                             {--dry-run : Только список, без записи}
-                            {--apply : Вернуть status=Active}';
+                            {--apply : Вернуть status=Active}
+                            {--explain : Показать и отклонённые карточки с причинами}
+                            {--match= : Regex по тексту поста (например: металл|кровл|монолит|гидроизол)}';
 
-    protected $description = 'Вернуть в Active builders из модерации, если hard-block эвристики чистые';
+    protected $description = 'Вернуть в Active builders из модерации, если эвристики чистые и есть самопрезентация исполнителя';
 
     public function handle(CatalogPublicationBuilderNonServiceSignals $signals): int
     {
@@ -32,10 +34,16 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
             return self::FAILURE;
         }
 
+        $explain = (bool) $this->option('explain');
+        $match = trim((string) $this->option('match'));
+        $matchRe = $match !== '' ? '/'.str_replace('/', '\/', $match).'/iu' : null;
+
         $candidates = 0;
+        $applied = 0;
         $skippedNoOffer = 0;
         $skippedReasons = 0;
-        $applied = 0;
+        /** @var array<string, int> */
+        $reasonCounts = [];
 
         $query = Builder::query()
             ->whereNull('deleted_at')
@@ -52,25 +60,50 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
             if ($text === '') {
                 continue;
             }
+            if ($matchRe !== null && preg_match($matchRe, $text) !== 1) {
+                continue;
+            }
 
-            // Любая причина (найм, заказ без оффера, гиг, прайс-заказ) — не возвращаем.
-            if ($signals->reasons($text) !== []) {
+            $reasons = $signals->reasons($text);
+            $selfOffer = $signals->looksLikeSelfOffer($text);
+            $preview = mb_substr(preg_replace('/\s+/u', ' ', $text) ?? '', 0, 90);
+
+            if ($reasons !== []) {
                 ++$skippedReasons;
+                foreach ($reasons as $r) {
+                    $reasonCounts[$r] = ($reasonCounts[$r] ?? 0) + 1;
+                }
+                if ($explain) {
+                    $this->line(sprintf(
+                        'SKIP builder_id=%d post_id=%d reasons=%s self_offer=%s preview=%s',
+                        (int) $builder->id,
+                        (int) $builder->api_channel_post_id,
+                        implode(',', $reasons),
+                        $selfOffer ? 'yes' : 'no',
+                        $preview
+                    ));
+                }
 
                 continue;
             }
 
-            // Нет самопрезентации исполнителя — это заказ/найм, даже если слов про работы много.
-            if (! $signals->looksLikeSelfOffer($text)) {
+            if (! $selfOffer) {
                 ++$skippedNoOffer;
+                if ($explain) {
+                    $this->line(sprintf(
+                        'SKIP builder_id=%d post_id=%d reasons=- self_offer=no preview=%s',
+                        (int) $builder->id,
+                        (int) $builder->api_channel_post_id,
+                        $preview
+                    ));
+                }
 
                 continue;
             }
 
             ++$candidates;
-            $preview = mb_substr(preg_replace('/\s+/u', ' ', $text) ?? '', 0, 90);
             $this->line(sprintf(
-                'builder_id=%d post_id=%d preview=%s',
+                'RESTORE builder_id=%d post_id=%d preview=%s',
                 (int) $builder->id,
                 (int) $builder->api_channel_post_id,
                 $preview
@@ -81,6 +114,11 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
                 $builder->save();
                 ++$applied;
             }
+        }
+
+        arsort($reasonCounts);
+        foreach ($reasonCounts as $code => $n) {
+            $this->line(sprintf('  reason %s = %d', $code, $n));
         }
 
         $this->info(sprintf(
