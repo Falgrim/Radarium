@@ -162,7 +162,9 @@ final class AuthorCatalogSpecialitiesSync
             $aiMerged === [] ? null : $aiMerged,
             $maxSpecialities
         );
-        $top = array_values(array_map('intval', $resolved['ids']));
+        $top = \App\Support\BuilderUnspecifiedSpeciality::withoutSentinel(
+            array_values(array_map('intval', $resolved['ids']))
+        );
 
         $builderIds = [];
         $changed = false;
@@ -170,7 +172,7 @@ final class AuthorCatalogSpecialitiesSync
         foreach ($builders as $builder) {
             $builderIds[] = (int) $builder->id;
             $old = $builder->specialities()->pluck('dictionary_speciality_id')->map('intval')->sort()->values()->all();
-            $new = $top;
+            $new = \App\Support\BuilderUnspecifiedSpeciality::pivotIdsForCard($top);
             sort($new);
             if ($old !== $new) {
                 $changed = true;

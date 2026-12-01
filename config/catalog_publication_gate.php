@@ -34,4 +34,10 @@ return [
     |
     */
     'builder_non_service_heuristics' => env('CATALOG_PUBLICATION_GATE_BUILDER_HEURISTICS', true),
+
+    /*
+    | Служебная специализация Builder: карточка без матча словаря публикуется
+    | как Active с этой меткой (фильтр на /builders — первым пунктом).
+    */
+    'unspecified_speciality_title' => 'Специализация не определена',
 ];

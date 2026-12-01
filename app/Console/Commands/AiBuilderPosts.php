@@ -247,6 +247,9 @@ class AiBuilderPosts extends Command
                     $maxSpec = AuthorCatalogSpecialitiesSync::DEFAULT_MAX_SPECIALITIES_PER_AUTHOR;
                     $resolved = $matcher->resolve((string) $post->post, $aiSpecialities, $maxSpec);
                     $mergedSpecialities = $resolved['ids'];
+                    if ($mergedSpecialities === []) {
+                        $mergedSpecialities = [\App\Support\BuilderUnspecifiedSpeciality::ensureExists()];
+                    }
                     $fromText = $resolved['log']['text_match_ids'] ?? [];
                     $fromAi = $resolved['log']['ai_match_ids'] ?? [];
 

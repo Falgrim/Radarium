@@ -182,6 +182,8 @@ class ApiPostUser extends Model
             ->with('dictionarySpeciality')
             ->get();
 
+        $sentinelId = \App\Support\BuilderUnspecifiedSpeciality::id();
+
         foreach ($items as $bs) {
             $specialityId = (int) $bs->dictionary_speciality_id;
             if (isset($bySpecialityId[$specialityId])) {
@@ -202,6 +204,19 @@ class ApiPostUser extends Model
                 'key_words' => $d->key_words,
                 'rank' => $rankBySpecId[$specialityId] ?? (1000 + $specialityId),
             ];
+        }
+
+        if ($sentinelId !== null) {
+            $hasReal = false;
+            foreach (array_keys($bySpecialityId) as $sid) {
+                if ((int) $sid !== $sentinelId) {
+                    $hasReal = true;
+                    break;
+                }
+            }
+            if ($hasReal) {
+                unset($bySpecialityId[$sentinelId]);
+            }
         }
 
         uasort($bySpecialityId, static fn (array $a, array $b): int => ($a['rank'] <=> $b['rank']));

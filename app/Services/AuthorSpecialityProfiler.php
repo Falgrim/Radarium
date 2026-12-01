@@ -120,7 +120,12 @@ final class AuthorSpecialityProfiler
 
         $postMeta = $this->buildPostWeights($posts);
         $agg = $this->aggregateScores($posts, $evidenceRows, $memoryEvidence, $postMeta);
+        $sentinelId = \App\Support\BuilderUnspecifiedSpeciality::id();
+        if ($sentinelId !== null) {
+            unset($agg[$sentinelId]);
+        }
         $selected = AuthorSpecialitySelection::selectTop($agg, $max, count($posts));
+        $selected = \App\Support\BuilderUnspecifiedSpeciality::withoutSentinel($selected);
 
         $scoreRows = [];
         $rank = 1;
@@ -169,7 +174,7 @@ final class AuthorSpecialityProfiler
                         ->sort()
                         ->values()
                         ->all();
-                    $new = $selected;
+                    $new = \App\Support\BuilderUnspecifiedSpeciality::pivotIdsForCard($selected);
                     sort($new);
                     if ($old !== $new) {
                         $changed = true;
@@ -178,7 +183,7 @@ final class AuthorSpecialityProfiler
                         DictionaryEnum::Speciality,
                         'builder',
                         (int) $builder->id,
-                        $selected
+                        $new
                     );
                 }
             } else {
@@ -193,7 +198,7 @@ final class AuthorSpecialityProfiler
                     ->sort()
                     ->values()
                     ->all();
-                $new = $selected;
+                $new = \App\Support\BuilderUnspecifiedSpeciality::pivotIdsForCard($selected);
                 sort($new);
                 if ($old !== $new) {
                     $changed = true;

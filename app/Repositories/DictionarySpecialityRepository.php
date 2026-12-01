@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Enum\ApiDataTypeEnum;
 use App\Infrastructures\Repository\Repository;
 use App\Models\DictionarySpeciality;
+use App\Support\BuilderUnspecifiedSpeciality;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Model;
 
@@ -44,8 +45,12 @@ class DictionarySpecialityRepository extends Repository
         }
 
         $collection = $collection->orderBy('title')->get();
+        $sentinelId = $type === ApiDataTypeEnum::Builder ? BuilderUnspecifiedSpeciality::id() : null;
 
         foreach ($collection as $row) {
+            if ($sentinelId !== null && (int) $row->id === $sentinelId) {
+                continue;
+            }
             if ($row->group_title and $row->group_title != $row->title) {
                 $title = $row->group_title.' - '.$row->title;
             } else {
@@ -57,6 +62,10 @@ class DictionarySpecialityRepository extends Repository
                 'short_name' => $row->short_name,
                 'id' => $row->id,
             ];
+        }
+
+        if ($type === ApiDataTypeEnum::Builder) {
+            $list = $this->prependUnspecifiedSpecialityListItem($list);
         }
 
         return $list;
@@ -73,11 +82,17 @@ class DictionarySpecialityRepository extends Repository
             return [];
         }
 
+        $sentinelId = BuilderUnspecifiedSpeciality::id();
+
         $rootsQuery = $this->getQuery()
             ->select('id', 'title', 'short_name', 'group_title', 'parent_id')
             ->where('api_data_type_id', $type)
             ->whereNull('parent_id')
             ->orderBy('title');
+
+        if ($sentinelId !== null) {
+            $rootsQuery->where('id', '<>', $sentinelId);
+        }
 
         if (! $withEmpty) {
             $rootsQuery->where(function ($q): void {
@@ -134,6 +149,44 @@ class DictionarySpecialityRepository extends Repository
                 'items' => $items,
             ];
         }
+
+        return $this->prependUnspecifiedSpecialityGroup($groups);
+    }
+
+    /**
+     * @param  array<int, array{value: string, short_name: mixed, id: int}>  $list
+     * @return array<int, array{value: string, short_name: mixed, id: int}>
+     */
+    private function prependUnspecifiedSpecialityListItem(array $list): array
+    {
+        $id = BuilderUnspecifiedSpeciality::id() ?? BuilderUnspecifiedSpeciality::ensureExists();
+        $title = BuilderUnspecifiedSpeciality::title();
+        $item = [
+            'value' => $title,
+            'short_name' => $title,
+            'id' => $id,
+        ];
+
+        return [$id => $item] + $list;
+    }
+
+    /**
+     * @param  list<array{title: string, root_id?: int, items: list<array{id: int, value: string, short_name: string|null}>}>  $groups
+     * @return list<array{title: string, root_id?: int, items: list<array{id: int, value: string, short_name: string|null}>}>
+     */
+    private function prependUnspecifiedSpecialityGroup(array $groups): array
+    {
+        $id = BuilderUnspecifiedSpeciality::id() ?? BuilderUnspecifiedSpeciality::ensureExists();
+        $title = BuilderUnspecifiedSpeciality::title();
+
+        array_unshift($groups, [
+            'title' => $title,
+            'items' => [[
+                'id' => $id,
+                'value' => $title,
+                'short_name' => $title,
+            ]],
+        ]);
 
         return $groups;
     }

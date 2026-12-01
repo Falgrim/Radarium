@@ -46,9 +46,7 @@ final class PublicBuilderCatalogScope
                 });
             })
             ->when($specialityFilterIds !== [], function (Builder $builderQuery) use ($specialityFilterIds) {
-                $builderQuery->whereRelation('specialities', function (Builder $relationQuery) use ($specialityFilterIds) {
-                    $relationQuery->whereIn('dictionary_speciality_id', $specialityFilterIds);
-                });
+                BuilderUnspecifiedSpeciality::constrainBuildersQuery($builderQuery, $specialityFilterIds);
             })
             ->when(! empty($validated['key_word']), function (Builder $builderQuery) use ($validated) {
                 $builderQuery->whereHas('post', function (Builder $postQuery) use ($validated) {

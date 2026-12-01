@@ -15,6 +15,7 @@ use App\Models\DictionarySpeciality;
 use App\Models\UserOpenContact;
 use App\Services\RussianRegionNormalizer;
 use App\Services\Tariff;
+use App\Support\BuilderUnspecifiedSpeciality;
 use App\Support\CatalogLastMessage;
 use App\Support\CatalogRegionFilter;
 use App\Support\CatalogRegionOptions;
@@ -129,18 +130,25 @@ class BuilderController extends Controller
                 });
             }
 
-            if ($specialityFilterIds !== []) {
-                $query->whereRelation('specialities', function (Builder $query) use ($specialityFilterIds) {
-                    $query->whereIn('dictionary_speciality_id', $specialityFilterIds);
-                });
-            }
-
             if (! empty($validated['key_word'])) {
                 $query->whereHas('post', function (Builder $query) use ($validated) {
                     $query->where('post', 'like', '%'.$validated['key_word'].'%');
                 });
             }
+
+            $sentinelId = BuilderUnspecifiedSpeciality::id();
+            $filterHasSentinel = $sentinelId !== null && in_array($sentinelId, $specialityFilterIds, true);
+            if ($specialityFilterIds !== [] && ! $filterHasSentinel) {
+                $query->whereRelation('specialities', function (Builder $query) use ($specialityFilterIds) {
+                    $query->whereIn('dictionary_speciality_id', $specialityFilterIds);
+                });
+            }
         });
+
+        $sentinelId = BuilderUnspecifiedSpeciality::id();
+        if ($specialityFilterIds !== [] && $sentinelId !== null && in_array($sentinelId, $specialityFilterIds, true)) {
+            BuilderUnspecifiedSpeciality::constrainAuthorsQuery($authors, $specialityFilterIds);
+        }
 
         if (! empty($validated['open_contacts']) && Auth::check()) {
             $authors = $authors->whereIn('id', function ($query) {
