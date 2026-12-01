@@ -503,3 +503,5 @@
 | `BUILDER_AI_TWO_PASS_OLLAMA_ENABLED` | Two-pass pipeline для Qwen |
 | `MPROTO_PROXY_*`, `MPROTO_IPV6_ENABLED` | MadelineProto сеть |
 | `SESSION_LIFETIME` | Таймаут сессии (30 мин) |
+
+- 2026-12-01: эвристики — разовая подработка от заказчика (задача инфинитивом + одна фиксированная сумма, без самопрезентации) → customer_request_without_offer; «предлагаю 6500 руб» больше не считается самопрезентацией; Revit/BIM-хэштеги без производства → не полевая услуга; restore не требует parse_status=Complete.

@@ -96,6 +96,10 @@ final class CatalogPublicationBuilderNonServiceSignals
             return [self::REASON_COMPACT_UNIT_PRICE_WORK_ORDER];
         }
 
+        if ($this->matchesSingleFeeGigOrder($postText, $text)) {
+            return [self::REASON_CUSTOMER_SHORT];
+        }
+
         // «Нужно / надо / требуется / есть объём / муж на час / ставка за м²» без самопрезентации исполнителя — найм.
         if ($this->matchesCustomerHiringRedFlags($text) && ! $this->hasSelfOfferEvidence($text)) {
             return [self::REASON_HIRING];
@@ -1127,6 +1131,36 @@ final class CatalogPublicationBuilderNonServiceSignals
     }
 
     /**
+     * Разовая подработка от заказчика: задача инфинитивом + ОДНА фиксированная сумма, без самопрезентации.
+     * «Ковер постелить и подогнать 3500», «Собрать и установить 5 800 ₽», «8000 за то, чтобы переставить тумбы».
+     * Прайс (несколько сумм, ₽/м², «от N») и объявления исполнителя сюда не попадают.
+     */
+    private function matchesSingleFeeGigOrder(string $original, string $lower): bool
+    {
+        if (mb_strlen($original) > 600 || $this->hasSelfOfferEvidence($lower)) {
+            return false;
+        }
+
+        // Единица измерения или «от N» — это прайс исполнителя.
+        if (preg_match('/(?:₽|руб\w*|\dр)\.?\s*(?:\/|за\s)\s*(?:м|кв|шт|час|ч\b|точк|пог)|\bот\s+\d{3,}|\bза\s+(?:м\b|м[²2]|кв|шт|точк|пог)/u', $lower) === 1) {
+            return false;
+        }
+
+        $money = '(?<![\d.,])\d{1,3}(?:[ .]\d{3})+(?:\s*(?:₽|руб\w*|р\b|тыс\w*))?|(?<![\d.,])\d{3,6}\s*(?:₽|руб\w*|р\b|тыс\w*)';
+        $bare = '(?:^|\n)\s*\d{4,5}\s+за\b|\b\d{4,5}\s*$';
+        $amounts = preg_match_all('/'.$money.'/u', $lower);
+        $hasFee = $amounts === 1 || ($amounts === 0 && preg_match('/'.$bare.'/u', trim($lower)) === 1);
+        if (! $hasFee) {
+            return false;
+        }
+
+        // Задача инфинитивом («постелить», «собрать», «переставить») или оборот заказчика.
+        $task = '/\b[а-я]{4,}(?:ить|ать|ять|еть|оть|уть)(?:ся)?\b|расчита[её]мся|рассчита[её]мся|на\s+месте|в\s+наличии|уже\s+купили|покажем/u';
+
+        return preg_match($task, $lower) === 1;
+    }
+
+    /**
      * Строка заказа без «мы делаем»: «Укладка газоблока … 600 м² … 650 ₽/м²».
      */
     private function matchesCompactUnitPriceWorkOrder(string $original, string $lower): bool
@@ -1155,7 +1189,9 @@ final class CatalogPublicationBuilderNonServiceSignals
             '/\bвыполн(?:им|ит|ят|ю)\b/u',
             '/\bдела(?:ю|ем)\b/u',
             '/\bнаш[аи]?\s+(?:бригада|услуг|компания)/u',
-            '/\b(?:предлага(?:ю|ем)|занима(?:ю|ем)ся)\b/u',
+            // «Предлагаю 6500 руб + обед» — заказчик называет оплату, а не услугу.
+            '/\bпредлага(?:ю|ем)\b(?!\s*(?:\d|оплат|цен))/u',
+            '/\bзанима(?:ю|ем)ся\b/u',
             '/\b(?:приезжаю|приеду|выезжаю|решаю|помогу|помогаем|работаю|работаем)\b/u',
             '/\bгаранти[яюией]\b/u',
             '/\bвыполнени[ея]\s+(?:\S+\s+){0,2}работ/u',
