@@ -62,6 +62,7 @@ final class CatalogPublicationBuilderNonServiceSignals
      */
     public function reasons(string $postText): array
     {
+        $this->lastMatch = null;
         $text = $this->normalizeForMatch(mb_strtolower(trim($postText)));
         if ($text === '') {
             return [];
@@ -157,8 +158,26 @@ final class CatalogPublicationBuilderNonServiceSignals
             // Ставка ₽/м² и «объект находится» — не красный флаг: так пишут и прайсы исполнителей.
         ];
 
+        return $this->firstMatch($patterns, $t, 'red_flag');
+    }
+
+    /** Какое правило найма сработало последним (для диагностики `--explain`). */
+    public function lastMatch(): ?string
+    {
+        return $this->lastMatch;
+    }
+
+    private ?string $lastMatch = null;
+
+    /**
+     * @param  list<string>  $patterns
+     */
+    private function firstMatch(array $patterns, string $text, string $tag): bool
+    {
         foreach ($patterns as $re) {
-            if (preg_match($re, $t) === 1) {
+            if (preg_match($re, $text) === 1) {
+                $this->lastMatch = $tag.': '.$re;
+
                 return true;
             }
         }
@@ -200,7 +219,14 @@ final class CatalogPublicationBuilderNonServiceSignals
      */
     private function matchesNonFieldConstructionService(string $original, string $lower): bool
     {
+        // Сайты / визуал / коллажи — режем всегда, даже при слове «ремонт» в тексте.
         if ($this->matchesExplicitOfficeOrDigitalService($lower)) {
+            return true;
+        }
+
+        // Чертежи КМ/КМД/КЖ режем, если нет явного производства: «изготовим металлоконструкции по чертежам»,
+        // «обработка металла», кровельные, гидроизоляция, монолитные работы — это полевой исполнитель.
+        if ($this->matchesDraftingServiceOffer($lower) && ! $this->mentionsFieldProduction($lower)) {
             return true;
         }
 
@@ -243,12 +269,6 @@ final class CatalogPublicationBuilderNonServiceSignals
             '/\b#визуализатор\b/u',
             '/\bконцептуальн\w*\s+дизайн\b/u',
             '/\b(?:3d|3\s*d)\s*[-\s]?визуализ/u',
-            '/\b(?:разработк\w*|выполнен\w*|услуг\w*)\s+чертеж/u',
-            '/\bчертеж\w*.{0,64}\b(?:кмд?|кж|ар|кр)\b/u',
-            '/\b(?:км|кмд|кж|ар|кр)\b.{0,64}\bчертеж/u',
-            '/#чертежник\b/u',
-            '/\bчертежник\b/u',
-            '/\b(?:lira\s*sapr|pkpm|yjk)\b/u',
             '/\bпланировк\w*.{0,48}коллаж/u',
             '/\bколлаж\w*.{0,48}планировк/u',
             '/\bрабоч\w*\s+документаци\w*.{0,64}(?:планировк|коллаж|дизайн[-\s]?проект)\b/u',
@@ -262,6 +282,44 @@ final class CatalogPublicationBuilderNonServiceSignals
         }
 
         return false;
+    }
+
+    /**
+     * Предложение чертежей/расчётов (КМ, КМД, КЖ, Lira…) — офисная работа.
+     */
+    private function matchesDraftingServiceOffer(string $lower): bool
+    {
+        $patterns = [
+            '/\b(?:разработк\w*|выполнен\w*|услуг\w*)\s+чертеж/u',
+            '/\bчертеж\w*.{0,64}\b(?:кмд?|кж|ар|кр)\b/u',
+            '/\b(?:км|кмд|кж|ар|кр)\b.{0,64}\bчертеж/u',
+            '/#чертежник\b/u',
+            '/\bчертежник\b/u',
+            '/\b(?:lira\s*sapr|pkpm|yjk)\b/u',
+        ];
+
+        foreach ($patterns as $re) {
+            if (preg_match($re, $lower) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Явное производство/монтаж на объекте: пост про чертежи с таким контекстом — не офисный.
+     * Узкий список (не «монтажные схемы» и не «металлоконструкции» вообще — их пишут и чертёжники).
+     */
+    private function mentionsFieldProduction(string $lower): bool
+    {
+        return preg_match(
+            '/\b(?:изготов(?:им|ляем|ляю|авливаем|авливаю)|обработк\w*\s+металл|'.
+            'устройств\w*\s+(?:кровл|фундамент|покрыт|гидроизол|стяжк|пол|фасад)|'.
+            'кровельн|гидроизол|инъекцион|монолитн\w*\s+работ|полный\s+цикл|свободн\w+\s+бригад|'.
+            'выполня(?:ем|ю)\s+(?:\S+\s+){0,3}?(?:монтаж|кровел|монолит|гидроизол|сварк|ремонт|отделк))/u',
+            $lower
+        ) === 1;
     }
 
     /**
@@ -605,10 +663,8 @@ final class CatalogPublicationBuilderNonServiceSignals
             '/head\s*hunter/u',
         ];
 
-        foreach ($explicit as $re) {
-            if (preg_match($re, $lower) === 1) {
-                return true;
-            }
+        if ($this->firstMatch($explicit, $lower, 'recruitment')) {
+            return true;
         }
 
         if ($this->looksLikeFieldConstructionPerformer($lower)) {
@@ -621,10 +677,8 @@ final class CatalogPublicationBuilderNonServiceSignals
             '/за\s+(?:человека|кандидата)\b/u',
         ];
 
-        foreach ($genericOutsourcing as $re) {
-            if (preg_match($re, $lower) === 1) {
-                return true;
-            }
+        if ($this->firstMatch($genericOutsourcing, $lower, 'outsourcing')) {
+            return true;
         }
 
         return false;
@@ -665,13 +719,7 @@ final class CatalogPublicationBuilderNonServiceSignals
             '/\b(моляр|гипсокартонщики|гипсокартонщик)\b.{0,120}\bтребуются\b/u',
         ];
 
-        foreach ($patterns as $re) {
-            if (preg_match($re, $lower) === 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->firstMatch($patterns, $lower, 'customer_hiring');
     }
 
     /**
@@ -710,13 +758,7 @@ final class CatalogPublicationBuilderNonServiceSignals
             '/расчет\s+сразу.{0,25}день\s+в\s+день.{0,50}за\s+проделан/u',
         ];
 
-        foreach ($patterns as $re) {
-            if (preg_match($re, $lower) === 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->firstMatch($patterns, $lower, 'contextual_staffing');
     }
 
     /**
@@ -1106,6 +1148,9 @@ final class CatalogPublicationBuilderNonServiceSignals
             '/\b(?:приезжаю|приеду|выезжаю|решаю|помогу|помогаем|работаю|работаем)\b/u',
             '/\bгаранти[яюией]\b/u',
             '/\bвыполнени[ея]\s+(?:\S+\s+){0,2}работ/u',
+            '/\b(?:изготов(?:им|ляем|ляю|авливаем|авливаю)|монтиру(?:ем|ю)|устраива(?:ем|ю)|возводим|строим|производим|осуществля(?:ем|ю))\b/u',
+            '/\bсвободн\w+\s+бригад/u',
+            '/\bуслуги\s*:/u',
             '/\bоказыва(?:ю|ем)\b/u',
             '/\bмы\s+бригада/u',
             '/\bя\s+мастер/u',
