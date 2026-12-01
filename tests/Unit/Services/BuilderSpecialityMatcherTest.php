@@ -275,6 +275,55 @@ final class BuilderSpecialityMatcherTest extends TestCase
         $this->assertContains($this->idBySlug($dict, 'sp_found_pile'), $r['ids']);
     }
 
+    /**
+     * Морфоформы из витрины sentinel: ключи-леммы не должны терять склонения.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function inflectedOfferPostsProvider(): array
+    {
+        return [
+            ['Выполняю все виды отделочных работ, косметический ремонт квартиры', 'sp_finishing_gen'],
+            ['Выполню плиточные работы, любой формат', 'sp_tile'],
+            ['Предлагаю свои услуги плиточника', 'sp_tile'],
+            ['Освободилась бригада профессиональных плиточников', 'sp_tile'],
+            ['Приму заказ на сварочные работы', 'sp_metal_weld'],
+            ['ООО ССТ выполнит металлообработку и изготовления металлоконструкций', 'sp_metal_weld'],
+            ['Я профессиональный маляр отделочник', 'sp_paint'],
+            ['Бригада маляров, рассмотрит объём по шпаклёвке, покраске', 'sp_paint'],
+            ['Выполняем работы по механизированной штукатурки', 'sp_plaster'],
+            ['Освободились три мастера по декоративной штукатурке', 'sp_plaster'],
+            ['Бригада механизаторов шпаклёвки граждани РФ', 'sp_plaster'],
+            ['Есть свободные бригады по вентиляции на большие объемы', 'sp_hvac'],
+            ['Свободна бригада монтажников по вентиляции/кондиционирования', 'sp_hvac'],
+            ['Монтаж слаботочных систем. Бригада 4-10 чел', 'sp_low_voltage'],
+            ['Бригада монолитчиков ищет работу', 'sp_monolith'],
+            ['Возьмем кладку. посредники мимо', 'sp_masonry_montage'],
+            ['так же устанавливаем натяжные потолки', 'sp_ceilings'],
+            ['По потолкам советую проверенную бригаду — полотна без запаха', 'sp_ceilings'],
+            ['Занимаюсь погрузо-разгрузочными работами, услуги грузчиков', 'sp_labor'],
+            ['Готовы взять обьемы по отделке по кровли', 'sp_roofing'],
+            ['установкой входных дверей и окон пвх', 'sp_joinery'],
+            ['выполняю работы по монтажу систем электроснабжения и отопления', 'sp_electrical'],
+        ];
+    }
+
+    /**
+     * @dataProvider inflectedOfferPostsProvider
+     */
+    public function test_inflected_offer_forms_match_dictionary_leaves(string $post, string $slug): void
+    {
+        $dict = $this->realDictionary();
+        $matcher = new BuilderSpecialityMatcher($dict);
+        $r = $matcher->resolve($post, null);
+
+        $this->assertContains(
+            $this->idBySlug($dict, $slug),
+            $r['ids'],
+            "Ожидали {$slug} для текста: {$post}"
+        );
+    }
+
     private function hrOutsourcingPost(): string
     {
         return 'Услуги HR на аутсорсе! Закрою любую вакансию за 1000 рублей! '

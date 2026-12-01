@@ -613,8 +613,8 @@ final class BuilderSpecialityMatcher
     {
         $t = mb_substr($text, 0, self::TEXT_MAX_LEN);
         $t = mb_strtolower($t);
-        $t = str_replace(['ё'], ['е'], $t);
-        $t = preg_replace('/[^\p{L}\p{N}+\\/\-]+/u', ' ', $t) ?? $t;
+        $t = str_replace(['ё', '/'], ['е', ' '], $t);
+        $t = preg_replace('/[^\p{L}\p{N}+\-]+/u', ' ', $t) ?? $t;
         $t = preg_replace('/\s+/u', ' ', $t) ?? $t;
 
         return trim($t);
@@ -623,8 +623,8 @@ final class BuilderSpecialityMatcher
     private function normalizeFragment(string $fragment): string
     {
         $f = mb_strtolower($fragment);
-        $f = str_replace(['ё'], ['е'], $f);
-        $f = preg_replace('/[^\p{L}\p{N}+\\/\-]+/u', ' ', $f) ?? $f;
+        $f = str_replace(['ё', '/'], ['е', ' '], $f);
+        $f = preg_replace('/[^\p{L}\p{N}+\-]+/u', ' ', $f) ?? $f;
         $f = preg_replace('/\s+/u', ' ', $f) ?? $f;
 
         return trim($f);
