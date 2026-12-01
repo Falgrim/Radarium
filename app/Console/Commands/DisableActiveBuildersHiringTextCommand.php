@@ -43,12 +43,7 @@ class DisableActiveBuildersHiringTextCommand extends Command
                 continue;
             }
 
-            $reasons = $signals->reasons($text);
-            // С витрины снимаем только hard-block (найм/спам/оффтоп/non-field), не gig/compact-ложные на полевых.
-            $hard = array_values(array_intersect(
-                $reasons,
-                CatalogPublicationBuilderNonServiceSignals::pipelineHardBlockReasonCodes()
-            ));
+            $hard = $signals->reasons($text);
             if ($hard === []) {
                 continue;
             }

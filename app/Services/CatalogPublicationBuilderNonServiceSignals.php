@@ -95,7 +95,78 @@ final class CatalogPublicationBuilderNonServiceSignals
             return [self::REASON_COMPACT_UNIT_PRICE_WORK_ORDER];
         }
 
+        // «Нужно / надо / требуется / есть объём / муж на час / ставка за м²» без самопрезентации исполнителя — найм.
+        if ($this->matchesCustomerHiringRedFlags($text) && ! $this->hasSelfOfferEvidence($text)) {
+            return [self::REASON_HIRING];
+        }
+
         return [];
+    }
+
+    /**
+     * Автор сам предлагает услугу / ищет заказ (положительный признак исполнителя).
+     * Слова про вид работ («штукатурка», «кладка», «монтаж») исполнителя не доказывают — их пишет и заказчик.
+     */
+    public function looksLikeSelfOffer(string $postText): bool
+    {
+        $text = $this->normalizeForMatch(mb_strtolower(trim($postText)));
+
+        return $text !== '' && $this->hasSelfOfferEvidence($text);
+    }
+
+    private function hasSelfOfferEvidence(string $lower): bool
+    {
+        return $this->hasPerformerOfferMarkers($lower) || $this->looksLikePerformerOfferOrJobSeeker($lower);
+    }
+
+    /**
+     * Красные флаги заказчика/найма: слово «нужно» где угодно в тексте (кроме «если нужно», «кому нужен»),
+     * «есть объём», «муж на час», условия найма и ставка за единицу объёма.
+     */
+    private function matchesCustomerHiringRedFlags(string $lower): bool
+    {
+        // Нейтральные обороты исполнителей: «если нужно — звоните», «кому нужен монтаж», «по необходимости».
+        $t = preg_replace(
+            [
+                '/\bесли\s+(?:\S+\s+){0,3}?(?:нужн\w*|надо)/u',
+                '/\bкогда\s+(?:\S+\s+){0,2}?(?:нужн\w*|надо)/u',
+                '/\bкому\s+(?:\S+\s+){0,2}?(?:нужн\w*|требу\w*)/u',
+                '/\b(?:всё|все|что|чем|как)\s+(?:вам\s+)?(?:нужн\w*|надо)/u',
+                '/\bвсе\s+что\s+нужн\w*/u',
+            ],
+            ' ',
+            $lower
+        ) ?? $lower;
+
+        $patterns = [
+            '/\b(?:нужно|нужен|нужна|нужны|надо)\b/u',
+            '/\b(?<!кому\s)требу(?:ется|ются|ем|ю)\b/u',
+            '/\bесть\s+(?:вот\s+)?(?:такой\s+|небольшой\s+|большой\s+)?объ[её]м/u',
+            '/\bобъ[её]м\s+работ/u',
+            '/\bфронт\s+работ/u',
+            '/\bмуж\s+на\s+час\b/u',
+            '/\bпредлагайте\s+(?:свою\s+)?цену/u',
+            '/\bдля\s+ип\b|\bсамозанят/u',
+            '/\bтолько\s+граждан/u',
+            '/\bславян/u',
+            '/\bпроживани[ея]\b/u',
+            '/\b(?:инструмент\w*|расходник\w*|материал\w*)\s+(?:даю|даем|даём|выда\w*|предоставля\w*)/u',
+            '/\bоплата\s+(?:каждые|ежедневн|по\s+факту|за\s+смену|раз\s+в)/u',
+            '/\bотличный\s+заработок|\bзаработок\b/u',
+            '/\bопыт\s+обязателен/u',
+            '/\bобъект\s+находится\b/u',
+            // Ставка за единицу объёма + число м² — типичный прайс заказчика/субподряда.
+            '/\d[\d\s]*(?:₽|р\.?|руб\.?)\s*(?:\/|за\s*)?\s*(?:м2|м²|м\s*2|кв\.?\s*м|п\.?\s*м)\b/u',
+            '/\b(?:м2|м²|м\s*2|кв\.?\s*м)\s*[-–—:]?\s*\d[\d\s]*(?:₽|р\.?|руб\.?)/u',
+        ];
+
+        foreach ($patterns as $re) {
+            if (preg_match($re, $t) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -736,8 +807,8 @@ final class CatalogPublicationBuilderNonServiceSignals
      */
     private function matchesGigSpecificationBundle(string $lower): bool
     {
-        // Полевой оффер с прайсом/м² — не «разовый гиг-заказ» для снятия с витрины.
-        if ($this->looksLikeFieldConstructionPerformer($lower)) {
+        // Прайс/м² с явной самопрезентацией («выполним», «предлагаем услуги») — не гиг-заказ.
+        if ($this->hasSelfOfferEvidence($lower)) {
             return false;
         }
 
@@ -1031,8 +1102,10 @@ final class CatalogPublicationBuilderNonServiceSignals
     {
         $markers = [
             '/\bвыполня(?:ю|им|ем|ят)\b/u',
-            '/\bвыполн(?:им|ят|ю)\b/u',
+            '/\bвыполн(?:им|ит|ят|ю)\b/u',
             '/\bдела(?:ю|ем)\b/u',
+            '/\bнаш[аи]?\s+(?:бригада|услуг|компания)/u',
+            '/\b(?:предлага(?:ю|ем)|занима(?:ю|ем)ся)\b/u',
             '/\bоказыва(?:ю|ем)\b/u',
             '/\bмы\s+бригада/u',
             '/\bя\s+мастер/u',

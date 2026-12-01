@@ -11,8 +11,8 @@ use App\Services\CatalogPublicationBuilderNonServiceSignals;
 use Illuminate\Console\Command;
 
 /**
- * Возврат на витрину: InModeration + Complete, если эвристики больше не срабатывают
- * (после расширения полевых маркеров / сужения disable).
+ * Возврат на витрину: InModeration + Complete, только если эвристики чистые И автор сам предлагает услугу.
+ * Найм/заказ («нужно», «есть объём», прайс за м² без самопрезентации) не возвращается никогда.
  */
 class RestoreBuildersClearedByHeuristicsCommand extends Command
 {
@@ -32,8 +32,9 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
             return self::FAILURE;
         }
 
-        $hardCodes = CatalogPublicationBuilderNonServiceSignals::pipelineHardBlockReasonCodes();
         $candidates = 0;
+        $skippedNoOffer = 0;
+        $skippedReasons = 0;
         $applied = 0;
 
         $query = Builder::query()
@@ -52,19 +53,26 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
                 continue;
             }
 
-            $reasons = $signals->reasons($text);
-            $hard = array_values(array_intersect($reasons, $hardCodes));
-            if ($hard !== []) {
+            // Любая причина (найм, заказ без оффера, гиг, прайс-заказ) — не возвращаем.
+            if ($signals->reasons($text) !== []) {
+                ++$skippedReasons;
+
+                continue;
+            }
+
+            // Нет самопрезентации исполнителя — это заказ/найм, даже если слов про работы много.
+            if (! $signals->looksLikeSelfOffer($text)) {
+                ++$skippedNoOffer;
+
                 continue;
             }
 
             ++$candidates;
             $preview = mb_substr(preg_replace('/\s+/u', ' ', $text) ?? '', 0, 90);
             $this->line(sprintf(
-                'builder_id=%d post_id=%d soft_reasons=%s preview=%s',
+                'builder_id=%d post_id=%d preview=%s',
                 (int) $builder->id,
                 (int) $builder->api_channel_post_id,
-                $reasons === [] ? '-' : implode(',', $reasons),
                 $preview
             ));
 
@@ -76,9 +84,11 @@ class RestoreBuildersClearedByHeuristicsCommand extends Command
         }
 
         $this->info(sprintf(
-            'candidates=%d applied=%d%s',
+            'candidates=%d applied=%d skipped_reasons=%d skipped_no_self_offer=%d%s',
             $candidates,
             $applied,
+            $skippedReasons,
+            $skippedNoOffer,
             $dryRun ? ' (dry-run)' : ''
         ));
 

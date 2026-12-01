@@ -245,7 +245,7 @@ TXT],
             'tile_offer' => ['Делаю плитку беру объём есть бригада'],
             'internal_works' => ['Возьмём объект в работу Москва под ключ. Все внутренние работы.'],
             'metal_processing' => ['ООО ССТ выполнит металлообработку и изготовления металлоконструкций. Москва, от 800 руб/м2'],
-            'roofing_priced' => ['Кровельные работы под ключ. 1200 руб/м2, выезд по МО, объём от 50 м2'],
+            'roofing_priced' => ['Выполняем кровельные работы под ключ. 1200 руб/м2, выезд по МО'],
             'monolith_offer' => ['Бригада монолитчиков. Монолитные работы, опалубка, арматура. Ищем объекты'],
             'waterproofing' => ['Гидроизоляция фундамента и кровли. Работаем по договору, гарантия'],
         ];
@@ -253,7 +253,7 @@ TXT],
 
     public function test_priced_field_offers_not_flagged_as_gig_bundle(): void
     {
-        $text = 'Кровельные работы. 1200 руб/м2, Москва, объём 80 м2, выезд завтра';
+        $text = 'Выполняем кровельные работы. 1200 руб/м2, Москва, объём 80 м2, выезд завтра';
         $reasons = $this->signals->reasons($text);
 
         $this->assertNotContains(
@@ -333,7 +333,66 @@ TXT],
             'masons day pay piecework' => [
                 "КАМЕНЩИКИ\nГазоблок 75мм-150м 2-700₽\nОблицовочный кирпич-15 м2-2600₽\nЛен.Обл\nРасчет сразу день в день за проделанный кусок работы",
             ],
+            'need in middle of text' => ['Здравствуйте. Квартира в Мурино, пол 20 кв.м. Завтра нужно залить стяжку, оплата на месте'],
+            'handyman for hour' => ['🔧 Муж на час в Краснодаре Приезжаю сегодня. Решаю за 1 визит. Без нервов и переплат'],
+            'partial repair for ip' => ['Частичный ремонт коммерческого помещения Для ИП/самозанятых!!!! По полу 60м2 Территориально Москва'],
+            'siding rate no performer' => ['Казань 1)Монтаж сайдинга(метал) на клепки 400₽ за м2, без подсистемы. Монтаж ламелей - 150'],
+            'demolition citizens only' => ['Демонтаж штукатурки и паркета в Туле. 400 р за м2. Только граждане РФ, славяне. Проживание'],
+            'windows installers earn' => ['Монтажникам пвх окон — отличный заработок! . Объект находится - Москва, Бирюлево Опыт обязателен'],
+            'mason needed' => ['Здравствуйте. Требуется каменьщик на возведение облицовочной кладки в КП солнечный берег.'],
+            'gkl rate volume' => ['Зашивка в 2 слоя ГКЛВ стен и потолков в новостройке. Общий объём 3.000 м2; МОП – 190р/м2'],
         ];
+    }
+
+    #[DataProvider('customerOrderAnyReasonSamples')]
+    public function test_customer_order_has_blocking_reason_and_is_not_self_offer(string $text): void
+    {
+        $this->assertNotSame([], $this->signals->reasons($text), 'Заказ/найм должен иметь причину: '.mb_substr($text, 0, 80));
+        $this->assertFalse($this->signals->looksLikeSelfOffer($text));
+    }
+
+    public static function customerOrderAnyReasonSamples(): array
+    {
+        return [
+            'need wall and door' => ['Нужно возвести стену и установить дверь , предлагайте цену Спб Черная речка'],
+            'have such volume' => ['Всем привет ,есть вот такой объем работ,пока тепло надо сделать, начинать можно со среды'],
+            'need screed balcony' => ['Привет! Нужно сделать СТЯЖКУ БАЛКОНА. Фронт работ: срубить существующую стяжку'],
+            'plaster rate with tools' => ['Ас салам алейкум. ШТУКАТУРКА 3000м2 700р м2 на ИП по договору (650р наличка) Инструменты и расходники даю все'],
+            'tile order' => ['СПб, Шушары Требуется сделать монтаж плитки санузел, 23м2. 2500р/м2, заусовка и отверстия'],
+            'arch opening' => ['Нужно сделать арочный проём в монолитной стене. Размер: высота 2400мм Ширина 2000мм'],
+        ];
+    }
+
+    #[DataProvider('selfOfferWithNeedWordSamples')]
+    public function test_self_offer_with_neutral_need_phrase_is_not_hiring(string $text): void
+    {
+        $this->assertNotContains(
+            CatalogPublicationBuilderNonServiceSignals::REASON_HIRING,
+            $this->signals->reasons($text),
+            'Исполнитель с «если нужно» не найм: '.mb_substr($text, 0, 80)
+        );
+        $this->assertTrue($this->signals->looksLikeSelfOffer($text));
+    }
+
+    public static function selfOfferWithNeedWordSamples(): array
+    {
+        return [
+            'if needed call' => ['Выполняем кровельные работы под ключ, 1200 руб/м2. Если нужно — звоните, выезд бесплатно'],
+            'who needs' => ['Бригада монолитчиков предлагает услуги. Кому нужен монолит — пишите в лс'],
+            'metal self offer' => ['ООО ССТ выполнит металлообработку и изготовления металлоконструкций. Если надо — выезд замерщика'],
+            'waterproof offer' => ['Делаем гидроизоляцию фундаментов и кровель, гарантия 5 лет. При необходимости приедем на замер'],
+        ];
+    }
+
+    public function test_bare_field_words_are_not_self_offer(): void
+    {
+        foreach ([
+            'ШТУКАТУРКА 3000м2 700р м2 на ИП по договору. Инструменты даю',
+            'Кладка пеноблока метро Солнцево гаражи. Газобетонный блок 600 м2 650 ₽ за м2',
+            'Нужно сделать арочный проём в монолитной стене. Размер 2400мм',
+        ] as $text) {
+            $this->assertFalse($this->signals->looksLikeSelfOffer($text), $text);
+        }
     }
 
     #[DataProvider('customerCompactOrderSamples')]
