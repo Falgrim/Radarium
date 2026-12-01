@@ -125,4 +125,16 @@ final class AuthorSpecialitySelectionTest extends TestCase
         $selected2 = AuthorSpecialitySelection::selectTop($agg, 3, 5, $this->thresholds);
         $this->assertSame([11, 41], $selected2);
     }
+
+    public function test_high_max_keeps_all_secondaries_that_pass_thresholds(): void
+    {
+        $agg = [
+            11 => ['score' => 3.0, 'share' => 0.40, 'support' => 5],
+            41 => ['score' => 1.5, 'share' => 0.20, 'support' => 3],
+            42 => ['score' => 1.4, 'share' => 0.20, 'support' => 3],
+            20 => ['score' => 1.3, 'share' => 0.20, 'support' => 2],
+        ];
+        $selected = AuthorSpecialitySelection::selectTop($agg, 100, 8, $this->thresholds);
+        $this->assertSame([11, 41, 42, 20], $selected);
+    }
 }

@@ -19,7 +19,7 @@
 
     <link rel="stylesheet" href="{{ asset('v2/bootstrap/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('v2/css/Mont.css') }}">
-    <link rel="stylesheet" href="{{ asset('v2/css/slimselect.css') }}?v=1.5">
+    <link rel="stylesheet" href="{{ asset('v2/css/slimselect.css') }}?v=1.6">
     <link rel="stylesheet" href="{{ asset('v2/css/Navbar-Centered-Links-icons.css') }}">
     <link rel="stylesheet" href="{{ asset('v2/css/styles.css') }}?v={{ is_file(public_path('v2/css/styles.css')) ? filemtime(public_path('v2/css/styles.css')) : 0 }}">
     <link rel="stylesheet" href="{{ asset('css/select2.min.css') }}">
@@ -45,7 +45,7 @@
         <script src="{{ asset('v2/bootstrap/js/bootstrap.min.js') }}"></script>
         <x-modals :$userRoleList />
         <script src="{{ asset('v2/js/slimselect.min.js') }}"></script>
-        <script src="{{ asset('v2/js/script.js') }}?v=1.12"></script>
+        <script src="{{ asset('v2/js/script.js') }}?v=1.13"></script>
         <script src="{{ asset('v2/js/star-script.js') }}?v=1.12"></script>
 
         @stack('scripts')

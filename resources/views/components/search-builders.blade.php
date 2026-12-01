@@ -31,14 +31,14 @@
                     <div class="search-action search-item">
                         <div class="row">
                             <div class="col-lg-12 col-xl-5">
+                                @php
+                                    $selectedSpecialities = collect(old('speciality_id', $request['speciality_id'] ?? []));
+                                    $groups = $groupedSpecialitiesList ?? [];
+                                    if (empty($groups)) {
+                                        $groups = [['title' => 'Специализация', 'items' => array_values($specialitiesList)]];
+                                    }
+                                @endphp
                                 <select class="form-select" name="speciality_id[]" id="selectElementBuilders" multiple>
-                                    @php
-                                        $selectedSpecialities = collect(old('speciality_id', $request['speciality_id'] ?? []));
-                                        $groups = $groupedSpecialitiesList ?? [];
-                                        if (empty($groups)) {
-                                            $groups = [['title' => 'Специализация', 'items' => array_values($specialitiesList)]];
-                                        }
-                                    @endphp
                                     @foreach ($groups as $group)
                                         <optgroup label="{{ $group['title'] }}">
                                             @foreach ($group['items'] as $speciality)

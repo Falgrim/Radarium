@@ -3,7 +3,7 @@
 Справочник по всем собственным консольным командам проекта (`app/Console/Commands`).
 Стандартные команды Laravel (`migrate`, `queue:work`, `auth:clear-resets` и т. п.) здесь не описываются.
 
-**Актуально на:** 2026-10-26 · **Всего команд:** 39
+**Актуально на:** 2026-12-01 · **Всего команд:** 39
 
 
 > **Правило сопровождения:** файл обновляется при каждом создании, изменении (сигнатура, опции, поведение) или удалении команды.
@@ -224,7 +224,7 @@
 
 - **Класс:** `SyncCatalogAuthorSpecialities`
 - **Назначение:** пересчитывает специализации авторов публичного каталога. Для **builders** при `AUTHOR_SPECIALITY_PROFILE_ENABLED=true` делегирует в `AuthorSpecialityProfiler` (evidence постов → взвешенный профиль автора, до N листьев). Для specialists — прежняя склейка текстов + `Dictionary::scoreSpecialistMatchesByList`.
-- **Опции:** `--dry-run`, `--only=both|specialists|builders`, `--max=3`.
+- **Опции:** `--dry-run`, `--only=both|specialists|builders`, `--max=100` (мягкий потолок; у builders набор режут пороги профиля).
 
 ### `app:builders:rematch_specialities`
 

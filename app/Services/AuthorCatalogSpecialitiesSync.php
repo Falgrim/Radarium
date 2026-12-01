@@ -13,17 +13,14 @@ use App\Models\Specialist;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Ограничивает число специализаций у автора в публичном каталоге: по совокупности
- * текстов сообщений с завершённой ИИ-обработкой оставляет не более N наиболее релевантных
- * и записывает один и тот же набор во все активные карточки этого пользователя.
- * Фактически может быть 1–N записей: меньше, если по тексту уверенно определено меньше совпадений.
- *
- * Для builders при AUTHOR_SPECIALITY_PROFILE_ENABLED делегирует в AuthorSpecialityProfiler.
+ * Синхронизирует специализации автора в публичном каталоге по текстам Complete-сообщений
+ * и пишет один набор во все активные карточки пользователя.
+ * Для builders при AUTHOR_SPECIALITY_PROFILE_ENABLED — AuthorSpecialityProfiler (пороги + мягкий max).
  */
 final class AuthorCatalogSpecialitiesSync
 {
-    /** Верхняя граница числа специализаций на автора в каталоге (1…N по данным текста). Справочники не меняются. */
-    public const DEFAULT_MAX_SPECIALITIES_PER_AUTHOR = 3;
+    /** Мягкий потолок на автора в каталоге; фактический набор режут пороги профиля, не «тройка». */
+    public const DEFAULT_MAX_SPECIALITIES_PER_AUTHOR = 100;
 
     public function __construct(
         private readonly Dictionary $dictionary,

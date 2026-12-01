@@ -8,6 +8,7 @@ use App\Enum\ApiChannelPostStatusEnum;
 use App\Enum\ApiPostAiStatusEnum;
 use App\Models\Builder;
 use App\Models\DictionarySpeciality;
+use App\Services\AuthorCatalogSpecialitiesSync;
 use App\Services\AuthorSpecialityProfiler;
 use Illuminate\Console\Command;
 
@@ -82,7 +83,7 @@ class RebuildAuthorSpecialities extends Command
             $oldIds = $this->currentPivotIds($userId);
             $r = $profiler->profileBuildersForUser(
                 $userId,
-                (int) config('author_speciality_profile.max_specialities', 3),
+                (int) config('author_speciality_profile.max_specialities', AuthorCatalogSpecialitiesSync::DEFAULT_MAX_SPECIALITIES_PER_AUTHOR),
                 $dryRun,
                 true
             );

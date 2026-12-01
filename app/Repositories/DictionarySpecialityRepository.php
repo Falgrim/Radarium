@@ -63,9 +63,9 @@ class DictionarySpecialityRepository extends Repository
     }
 
     /**
-     * Группы для мультиселекта /builders: корневые записи с детьми — optgroup + дети; корень без детей — одна опция в своей группе.
+     * Группы для мультиселекта /builders: optgroup + листья; клик по названию группы = id корня (см. expand).
      *
-     * @return list<array{title: string, items: list<array{id: int, value: string, short_name: string|null}>}>
+     * @return list<array{title: string, root_id?: int, items: list<array{id: int, value: string, short_name: string|null}>}>
      */
     public function getGroupedForBuilderSearch(ApiDataTypeEnum $type, bool $withEmpty = true): array
     {
@@ -119,13 +119,7 @@ class DictionarySpecialityRepository extends Repository
                 continue;
             }
 
-            $items = [
-                [
-                    'id' => (int) $root->id,
-                    'value' => 'Вся группа',
-                    'short_name' => $root->short_name,
-                ],
-            ];
+            $items = [];
             foreach ($subs as $child) {
                 $items[] = [
                     'id' => (int) $child->id,
@@ -136,6 +130,7 @@ class DictionarySpecialityRepository extends Repository
 
             $groups[] = [
                 'title' => (string) $root->title,
+                'root_id' => (int) $root->id,
                 'items' => $items,
             ];
         }

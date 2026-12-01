@@ -16,9 +16,9 @@ class SyncCatalogAuthorSpecialities extends Command
     protected $signature = 'app:catalog:sync_author_specialities
                             {--dry-run : Показать изменения без записи в БД}
                             {--only=both : Область: both|specialists|builders}
-                            {--max=3 : Максимум специализаций на автора (фактически 1…N, если совпадений меньше)}';
+                            {--max=100 : Мягкий потолок специализаций на автора (фактически по порогам профиля)}';
 
-    protected $description = 'Пересчитать специализации авторов публичного каталога (специалисты и/или строители): не более N по совокупности их сообщений с завершённой ИИ-обработкой';
+    protected $description = 'Пересчитать специализации авторов публичного каталога (специалисты и/или строители) по совокупности сообщений с завершённой ИИ-обработкой';
 
     public function handle(AuthorCatalogSpecialitiesSync $sync): int
     {

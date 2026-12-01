@@ -166,10 +166,6 @@ class ApiPostUser extends Model
             return [];
         }
 
-        $max = (int) config(
-            'author_speciality_profile.max_specialities',
-            \App\Services\AuthorCatalogSpecialitiesSync::DEFAULT_MAX_SPECIALITIES_PER_AUTHOR
-        );
         $version = (string) config('author_speciality_profile.matcher_version', 'v2');
 
         $rankBySpecId = AuthorSpecialityScore::query()
@@ -196,9 +192,8 @@ class ApiPostUser extends Model
             if (! $d || (int) $d->api_data_type_id !== ApiDataTypeEnum::Builder->value) {
                 continue;
             }
-            $name = $d->short_name && $d->short_name != $d->title
-                ? $d->short_name.' - '.$d->title
-                : ($d->short_name ?: $d->title);
+            // Только название листа, без группы/short_name.
+            $name = (string) $d->title;
             if ($substr) {
                 $name = Str::limit($name, $substr);
             }
@@ -210,10 +205,6 @@ class ApiPostUser extends Model
         }
 
         uasort($bySpecialityId, static fn (array $a, array $b): int => ($a['rank'] <=> $b['rank']));
-
-        if (count($bySpecialityId) > $max) {
-            $bySpecialityId = array_slice($bySpecialityId, 0, $max, true);
-        }
 
         $result = [];
         foreach ($bySpecialityId as $row) {

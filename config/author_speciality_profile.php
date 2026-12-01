@@ -18,7 +18,8 @@ return [
     /** Версия матчера; при смене словаря/логики — увеличить и пересчитать evidence. */
     'matcher_version' => (string) env('AUTHOR_SPECIALITY_MATCHER_VERSION', 'v4'),
 
-    'max_specialities' => (int) env('AUTHOR_SPECIALITY_MAX', 3),
+    /** Мягкий потолок; отбор всё равно по порогам. 3 больше не жёсткий лимит витрины. */
+    'max_specialities' => (int) env('AUTHOR_SPECIALITY_MAX', 100),
 
     /** Полупериод экспоненциального спада веса поста (месяцы). */
     'recency_half_life_months' => (float) env('AUTHOR_SPECIALITY_RECENCY_HALF_LIFE_MONTHS', 12),
